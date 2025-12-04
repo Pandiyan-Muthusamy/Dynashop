@@ -4,6 +4,7 @@ import { addProduct, updateProduct } from "../store/productsSlice";
 
 export default function ProductForm({ editing, onDone }) {
   const dispatch = useDispatch();
+
   const [form, setForm] = useState({
     name: "",
     price: 0,
@@ -13,8 +14,13 @@ export default function ProductForm({ editing, onDone }) {
   });
 
   useEffect(() => {
-    if (editing) setForm(editing);
-    else
+    if (editing) {
+      setForm({
+        ...editing,
+        price: Number(editing.price),
+        images: editing.images || [],
+      });
+    } else {
       setForm({
         name: "",
         price: 0,
@@ -22,16 +28,30 @@ export default function ProductForm({ editing, onDone }) {
         description: "",
         images: [],
       });
+    }
   }, [editing]);
 
   const handleSubmit = (e) => {
     e.preventDefault();
-    if (!form.name || form.price <= 0)
-      return alert("Name and valid price required");
-    editing
-      ? dispatch(updateProduct({ id: editing.id, data: form }))
-      : dispatch(addProduct(form));
+
+    if (!form.name || form.price <= 0) {
+      return alert("Please enter a valid name and price.");
+    }
+
+    const dataToSave = {
+      ...form,
+      price: Number(form.price),
+      images: form.images.map((img) => img.trim()),
+    };
+
+    if (editing) {
+      dispatch(updateProduct({ id: editing.id, data: dataToSave }));
+    } else {
+      dispatch(addProduct(dataToSave));
+    }
+
     onDone && onDone();
+
     setForm({
       name: "",
       price: 0,
@@ -62,6 +82,7 @@ export default function ProductForm({ editing, onDone }) {
           onChange={(e) => setForm({ ...form, price: Number(e.target.value) })}
         />
       </div>
+
       <input
         className="p-3 border rounded w-full"
         placeholder="Category"
@@ -95,7 +116,7 @@ export default function ProductForm({ editing, onDone }) {
           type="submit"
           className="px-6 py-2 bg-black text-white rounded hover:bg-gray-800 w-full sm:w-auto"
         >
-          {editing ? "Update" : "Add Product"}
+          {editing ? "Update Product" : "Add Product"}
         </button>
 
         <button
